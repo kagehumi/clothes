@@ -535,12 +535,12 @@
     // 【重要】GitHub Pages等で公開する場合は、以下の defaultFirebaseConfig のコメントアウトを外し、
     // ご自身のFirebaseプロジェクトの設定を貼り付けてください。
     const defaultFirebaseConfig = {
-        // apiKey: "AIzaSyBPP661I3Bptc-fTbDph1HSq24gkAy9n_Q",
-        // authDomain: "clothes-3d23c.firebaseapp.com",
-        // projectId: "clothes-3d23c",
-        // storageBucket: "clothes-3d23c.firebasestorage.app",
-        // messagingSenderId: "131329910440",
-        // appId: "1:131329910440:web:1f4f6d4724241b6c0ac49d"
+         apiKey: "AIzaSyBPP661I3Bptc-fTbDph1HSq24gkAy9n_Q",
+         authDomain: "clothes-3d23c.firebaseapp.com",
+         projectId: "clothes-3d23c",
+         storageBucket: "clothes-3d23c.firebasestorage.app",
+         messagingSenderId: "131329910440",
+         appId: "1:131329910440:web:1f4f6d4724241b6c0ac49d"
     };
 
     let firebaseConfig = {};
@@ -576,8 +576,8 @@
             }
         } catch (error) {
             console.error("認証エラー", error);
-            showToast("認証に失敗しました。");
-            document.getElementById('sync-indicator').innerText = "❌ 接続エラー";
+            showToast(`認証エラー: ${error.code || '設定を確認してください'}`);
+            document.getElementById('sync-indicator').innerText = "❌ 認証エラー";
         }
     };
 
@@ -657,7 +657,8 @@
             }
         }, (error) => {
             console.error("同期エラー:", error);
-            document.getElementById('sync-indicator').innerText = "❌ 切断";
+            showToast(`データ取得エラー: ${error.code || '権限エラー'}`);
+            document.getElementById('sync-indicator').innerText = "❌ DBエラー";
         });
     }
 
