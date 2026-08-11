@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>衣類サイズ管理＆比較アプリ</title>
+    <style>
+        :root {
+            /* ライトモードのカラーパレット */
+            --primary-color: #4A90E2;
+            --bg-color: #F5F7FA;
+            --card-bg: #FFFFFF;
+            --text-main: #333333;
+            --text-muted: #777777;
+            --border-color: #E1E4E8;
+            --nav-bg: #FFFFFF;
+            --danger-color: #e74c3c;
+            --success-bg: #eef7e8;
+            --success-border: #5cb85c;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                /* ダークモードのカラーパレット */
+                --primary-color: #5FA8FF;
+                --bg-color: #121212;
+                --card-bg: #1E1E1E;
+                --text-main: #E0E0E0;
+                --text-muted: #A0A0A0;
+                --border-color: #333333;
+                --nav-bg: #1A1A1A;
+                --danger-color: #ff6b6b;
+                --success-bg: #1e2e1e;
+                --success-border: #4caf50;
+            }
+        }
+
+        body {
+            font-family: 'TBUD明朝 M', 'TBUD Mincho M', serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            padding-bottom: 70px; /* ボトムナビゲーションの余白 */
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .header-title {
+            margin: 0;
+            font-size: 1.2rem;
+            text-align: left;
+            padding-left: 10px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sync-status {
+            font-size: 12px;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 8px;
+            border-radius: 12px;
+        }
+
+        .login-btn {
+            display: none; /* デフォルトは非表示。JSで制御 */
+            background: var(--card-bg);
+            color: var(--primary-color);
+            border: 1px solid var(--border-color);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: inherit;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        input[type="text"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-sizing: border-box;
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            font-family: inherit;
+        }
+
+        .grid-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button.btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            font-family: inherit;
+        }
+
+        button.btn-danger {
+            background-color: var(--danger-color);
+            padding: 6px 12px;
+            width: auto;
+            font-size: 12px;
+            border-radius: 4px;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button.btn-outline {
+            background-color: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            width: auto;
+            font-size: 12px;
+            border-radius: 4px;
+            margin-right: 5px;
+            cursor: pointer;
+        }
+
+        .filter-group {
+            margin-bottom: 20px;
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .item-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            gap: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .item-image {
+            width: 90px;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 6px;
+            background-color: var(--bg-color);
+        }
+
+        .item-info {
+            flex: 1;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .item-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .size-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .size-tag {
+            background: var(--bg-color);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .fab {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            font-size: 30px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--nav-bg);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            z-index: 90;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-family: inherit;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            gap: 4px;
+        }
+
+        .nav-item.active {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .nav-icon {
+            font-size: 20px;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            width: 90%;
+            max-width: 500px;
+            max-height: 85vh;
+            border-radius: 12px;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .toast {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px 20px;
+            position: fixed;
+            z-index: 300;
+            left: 20px;
+            bottom: 80px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s, visibility 0.3s, bottom 0.3s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 90px;
+        }
+
+        .compare-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .compare-result {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: var(--success-bg);
+            border-left: 4px solid var(--success-border);
+            border-radius: 4px;
+        }
+
+        table.compare-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        table.compare-table th, table.compare-table td {
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            text-align: center;
+        }
+
+        table.compare-table th {
+            background-color: rgba(0,0,0,0.05);
+        }
+        
+        .diff-plus { color: #e74c3c; font-weight: bold; }
+        .diff-minus { color: var(--success-border); font-weight: bold; }
+        .diff-zero { color: var(--text-muted); }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2 class="header-title">👕 衣類サイズ管理</h2>
+    <div class="header-actions">
+        <div id="sync-indicator" class="sync-status">☁️ 接続中...</div>
+        <button id="login-btn" class="login-btn" onclick="window.loginWithGoogle()">Googleで同期</button>
+    </div>
+</header>
+
+<div class="container">
+    <!-- 所持品一覧タブ -->
+    <div id="list-tab" class="tab-content active">
+        <div class="filter-group">
+            <label>ジャンルで絞り込み</label>
+            <select id="filter-genre" onchange="window.renderList()">
+                <option value="all">すべて表示</option>
+                <option value="tops">トップス・アウター</option>
+                <option value="pants">パンツ</option>
+            </select>
+        </div>
+        <div id="item-list">
+            <p style="text-align:center; color: var(--text-muted); margin-top: 40px;">読み込み中...</p>
+        </div>
+    </div>
+
+    <!-- 購入比較タブ -->
+    <div id="compare-tab" class="tab-content">
+        <div class="filter-group">
+            <h3 style="margin-top:0;">検討中商品の情報を入力</h3>
+            <div class="form-group">
+                <label>比較するジャンル</label>
+                <select id="compare-genre" onchange="window.updateCompareForm()">
+                    <option value="tops">トップス・アウター</option>
+                    <option value="pants">パンツ</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>検討中商品の名前 (任意)</label>
+                <input type="text" id="compare-target-name" placeholder="例: 新作のジャケット">
+            </div>
+            
+            <div class="form-group">
+                <label>寸法 (cm)</label>
+                <div id="compare-size-inputs" class="grid-inputs">
+                    <!-- JSで動的生成 -->
+                </div>
+            </div>
+            <button class="btn" onclick="window.executeCompare()">所持品と一括比較する</button>
+        </div>
+
+        <div id="compare-result-area"></div>
+    </div>
+</div>
+
+<!-- FAB (登録ボタン) -->
+<button class="fab" onclick="window.openAddModal()" id="fab-btn">＋</button>
+
+<!-- ボトムナビゲーション -->
+<div class="bottom-nav">
+    <button class="nav-item active" id="nav-list" onclick="window.switchTab('list')">
+        <span class="nav-icon">📁</span>
+        <span>所持品一覧</span>
+    </button>
+    <button class="nav-item" id="nav-compare" onclick="window.switchTab('compare')">
+        <span class="nav-icon">🔍</span>
+        <span>購入比較</span>
+    </button>
+</div>
+
+<!-- 登録/編集モーダル -->
+<div class="modal-overlay" id="add-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 style="margin:0;" id="modal-title">アイテム登録</h3>
+            <button class="modal-close" onclick="window.closeModal()">×</button>
+        </div>
+        <form id="add-form" onsubmit="window.saveItem(event)">
+            <input type="hidden" id="edit-id" value="">
+            <div class="form-group">
+                <label>アイテム名</label>
+                <input type="text" id="add-name" required placeholder="例: お気に入りの白Tシャツ">
+            </div>
+            <div class="form-group">
+                <label>ジャンル</label>
+                <select id="add-genre" onchange="window.updateAddFormSizeInputs()" required>
+                    <option value="tops">トップス・アウター</option>
+                    <option value="pants">パンツ</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>寸法 (cm)</label>
+                <div id="add-size-inputs" class="grid-inputs">
+                    <!-- JSで動的生成 -->
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>着用感・コメント</label>
+                <textarea id="add-comment" rows="2" placeholder="例: ジャストサイズ。少し肩がタイト。"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>画像添付 (任意)</label>
+                <input type="file" id="add-image" accept="image/*">
+                <div id="current-image-preview" style="margin-top:10px; display:none;">
+                    <p style="font-size:12px; margin:0 0 5px 0;">現在の画像:</p>
+                    <img id="edit-image-preview" src="" style="width:100px; border-radius:4px;" alt="preview">
+                </div>
+            </div>
+
+            <button type="submit" class="btn">保存する</button>
+        </form>
+    </div>
+</div>
+
+<!-- トースト通知 -->
+<div id="toast" class="toast">メッセージ</div>
+
+<script type="module">
+    // Firebase SDKのインポート
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // 1列レイアウト・指定順の寸法定義
+    const sizeDefs = {
+        tops: [
+            { key: 'width', label: '身幅' },
+            { key: 'shoulder', label: '肩幅' },
+            { key: 'length', label: '着丈' },
+            { key: 'sleeve', label: '袖丈' }
+        ],
+        pants: [
+            { key: 'waist', label: 'ウエスト' },
+            { key: 'hip', label: 'ヒップ' },
+            { key: 'rise', label: '股上' },
+            { key: 'inseam', label: '股下' },
+            { key: 'thigh', label: 'もも周り' },
+            { key: 'hem', label: 'すそ周り' }
+        ]
+    };
+
+    // グローバル変数群
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'clothing-app-default';
+    
+    // 【重要】GitHub Pages等で公開する場合は、以下の defaultFirebaseConfig のコメントアウトを外し、
+    // ご自身のFirebaseプロジェクトの設定を貼り付けてください。
+    const defaultFirebaseConfig = {
+        // apiKey: "AIzaSyBPP661I3Bptc-fTbDph1HSq24gkAy9n_Q",
+        // authDomain: "clothes-3d23c.firebaseapp.com",
+        // projectId: "clothes-3d23c",
+        // storageBucket: "clothes-3d23c.firebasestorage.app",
+        // messagingSenderId: "131329910440",
+        // appId: "1:131329910440:web:1f4f6d4724241b6c0ac49d"
+    };
+
+    let firebaseConfig = {};
+    try {
+        firebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config) 
+            : defaultFirebaseConfig; // 環境変数がない場合はデフォルトを使用
+    } catch(e) {
+        console.error("Firebase config parsing error", e);
+    }
+
+    const app = Object.keys(firebaseConfig).length > 0 ? initializeApp(firebaseConfig) : null;
+    const auth = app ? getAuth(app) : null;
+    const db = app ? getFirestore(app) : null;
+
+    let currentUserId = null;
+    let items = [];
+    let unsubscribeSync = null;
+
+    // --- 認証フロー ---
+    const initAuth = async () => {
+        if (!auth) {
+            console.warn("Firebase config is missing, app will not sync.");
+            document.getElementById('sync-indicator').innerText = "☁️ ローカル動作";
+            document.getElementById('item-list').innerHTML = '<p style="text-align:center; margin-top: 40px;">Firebaseの設定がありません。ローカル動作はサポート外です。</p>';
+            return;
+        }
+        try {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        } catch (error) {
+            console.error("認証エラー", error);
+            showToast("認証に失敗しました。");
+            document.getElementById('sync-indicator').innerText = "❌ 接続エラー";
+        }
+    };
+
+    if (auth) await initAuth();
+
+    if (auth) {
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUserId = user.uid;
+                document.getElementById('sync-indicator').innerText = user.isAnonymous ? "☁️ 同期済(匿名)" : "☁️ 同期済(Google)";
+                
+                // 外部ホスティング時(環境変数が無い場合)に匿名ユーザーならGoogleログインボタンを表示
+                if (user.isAnonymous && typeof __firebase_config === 'undefined') {
+                    document.getElementById('login-btn').style.display = 'block';
+                } else {
+                    document.getElementById('login-btn').style.display = 'none';
+                }
+
+                await migrateLocalData();
+                setupRealtimeSync();
+            } else {
+                currentUserId = null;
+                if(unsubscribeSync) unsubscribeSync();
+            }
+        });
+    }
+
+    // --- Googleログイン (複数端末同期用) ---
+    window.loginWithGoogle = async function() {
+        if (!auth) return;
+        const provider = new GoogleAuthProvider();
+        try {
+            document.getElementById('sync-indicator').innerText = "🔄 接続中...";
+            await signInWithPopup(auth, provider);
+            showToast("ログインしました！データが端末間で同期されます。");
+        } catch (error) {
+            console.error("Login Error:", error);
+            showToast("ログインがキャンセルされたか、失敗しました。");
+            document.getElementById('sync-indicator').innerText = "☁️ 接続エラー";
+        }
+    };
+
+    // --- ローカルデータの移行 ---
+    async function migrateLocalData() {
+        if (!currentUserId || !db) return;
+        const localData = localStorage.getItem('myClothes');
+        if (localData) {
+            try {
+                const parsed = JSON.parse(localData);
+                if (parsed.length > 0) {
+                    showToast('🔄 以前のデータをクラウドへ移行中...');
+                    for (const item of parsed) {
+                        await setDoc(doc(db, 'artifacts', appId, 'users', currentUserId, 'clothes', item.id), item, {merge: true});
+                    }
+                    showToast('✨ クラウド移行が完了しました！');
+                }
+                localStorage.removeItem('myClothes');
+            } catch (e) {
+                console.error("移行エラー:", e);
+            }
+        }
+    }
+
+    // --- リアルタイム同期 (Firestore) ---
+    function setupRealtimeSync() {
+        if (!currentUserId || !db) return;
+        const colRef = collection(db, 'artifacts', appId, 'users', currentUserId, 'clothes');
+        
+        unsubscribeSync = onSnapshot(colRef, (snapshot) => {
+            items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            items.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+            
+            window.renderList();
+            
+            if(document.getElementById('compare-tab').classList.contains('active')) {
+                window.executeCompare(); 
+            }
+        }, (error) => {
+            console.error("同期エラー:", error);
+            document.getElementById('sync-indicator').innerText = "❌ 切断";
+        });
+    }
+
+    // --- UI/UX 関数 ---
+    function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.innerText = message;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 3000);
+    }
+
+    window.switchTab = function(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById(`${tabId}-tab`).classList.add('active');
+        document.getElementById(`nav-${tabId}`).classList.add('active');
+
+        const fab = document.getElementById('fab-btn');
+        if (tabId === 'list') {
+            fab.style.display = 'flex';
+        } else {
+            fab.style.display = 'none';
+        }
+
+        if (tabId === 'compare') {
+            window.updateCompareForm();
+        }
+    };
+
+    window.openAddModal = function() {
+        document.getElementById('add-form').reset();
+        document.getElementById('edit-id').value = '';
+        document.getElementById('modal-title').innerText = 'アイテム登録';
+        document.getElementById('current-image-preview').style.display = 'none';
+        document.getElementById('add-genre').disabled = false;
+        
+        window.updateAddFormSizeInputs();
+        document.getElementById('add-modal').style.display = 'flex';
+    };
+
+    window.closeModal = function() {
+        document.getElementById('add-modal').style.display = 'none';
+    };
+
+    window.editItem = function(id) {
+        const item = items.find(i => i.id === id);
+        if (!item) return;
+
+        document.getElementById('edit-id').value = item.id;
+        document.getElementById('modal-title').innerText = 'アイテム編集';
+        document.getElementById('add-name').value = item.name;
+        document.getElementById('add-genre').value = item.genre;
+        document.getElementById('add-genre').disabled = true;
+        document.getElementById('add-comment').value = item.comment || '';
+
+        window.updateAddFormSizeInputs();
+        
+        sizeDefs[item.genre].forEach(def => {
+            if (item.sizes[def.key]) {
+                document.getElementById(`add-size-${def.key}`).value = item.sizes[def.key];
+            }
+        });
+
+        const previewArea = document.getElementById('current-image-preview');
+        if (item.image) {
+            previewArea.style.display = 'block';
+            document.getElementById('edit-image-preview').src = item.image;
+        } else {
+            previewArea.style.display = 'none';
+        }
+
+        document.getElementById('add-modal').style.display = 'flex';
+    };
+
+    window.updateAddFormSizeInputs = function() {
+        const genre = document.getElementById('add-genre').value;
+        const container = document.getElementById('add-size-inputs');
+        container.innerHTML = '';
+
+        sizeDefs[genre].forEach(def => {
+            const div = document.createElement('div');
+            div.innerHTML = `
+                <label>${def.label}</label>
+                <input type="number" step="0.1" id="add-size-${def.key}" placeholder="0.0">
+            `;
+            container.appendChild(div);
+        });
+    };
+
+    function processImage(file) {
+        return new Promise((resolve, reject) => {
+            if (!file) { resolve(null); return; }
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const MAX_SIZE = 600;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_SIZE) {
+                            height *= MAX_SIZE / width;
+                            width = MAX_SIZE;
+                        }
+                    } else {
+                        if (height > MAX_SIZE) {
+                            width *= MAX_SIZE / height;
+                            height = MAX_SIZE;
+                        }
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    resolve(canvas.toDataURL('image/jpeg', 0.6));
+                };
+                img.src = e.target.result;
+            };
+            reader.onerror = error => reject(error);
+        });
+    }
+
+    // --- データ保存 (Firestore) ---
+    window.saveItem = async function(e) {
+        e.preventDefault();
+        if (!currentUserId || !db) return showToast("クラウドに接続されていません。");
+
+        const editId = document.getElementById('edit-id').value;
+        const isEditing = !!editId;
+        const docId = isEditing ? editId : Date.now().toString();
+
+        const name = document.getElementById('add-name').value;
+        const genre = document.getElementById('add-genre').value;
+        const comment = document.getElementById('add-comment').value;
+        const fileInput = document.getElementById('add-image');
+        
+        const submitBtn = document.querySelector('#add-form button[type="submit"]');
+        submitBtn.innerText = '保存中...';
+        submitBtn.disabled = true;
+
+        let imageBase64 = null;
+        if (fileInput.files.length > 0) {
+            imageBase64 = await processImage(fileInput.files[0]);
+        } else if (isEditing) {
+            const existingItem = items.find(i => i.id === editId);
+            if (existingItem) imageBase64 = existingItem.image;
+        }
+
+        const sizes = {};
+        sizeDefs[genre].forEach(def => {
+            const val = document.getElementById(`add-size-${def.key}`).value;
+            if (val) sizes[def.key] = parseFloat(val);
+        });
+
+        const itemData = {
+            name,
+            genre,
+            sizes,
+            comment,
+            updatedAt: new Date().toISOString()
+        };
+        
+        if (imageBase64) itemData.image = imageBase64;
+        if (!isEditing) itemData.createdAt = new Date().toISOString();
+
+        try {
+            await setDoc(doc(db, 'artifacts', appId, 'users', currentUserId, 'clothes', docId), itemData, { merge: true });
+            showToast(isEditing ? '更新しました！' : '保存しました！');
+            window.closeModal();
+        } catch (err) {
+            console.error(err);
+            showToast("エラーが発生しました");
+        } finally {
+            submitBtn.innerText = '保存する';
+            submitBtn.disabled = false;
+        }
+    };
+
+    // --- データ削除 (Firestore) ---
+    window.deleteItem = async function(id) {
+        if(confirm('本当に削除しますか？') && currentUserId && db) {
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUserId, 'clothes', id));
+                showToast('削除しました');
+            } catch (err) {
+                console.error(err);
+                showToast("削除に失敗しました");
+            }
+        }
+    };
+
+    // --- アイテム一覧の表示 ---
+    window.renderList = function() {
+        const filterGenre = document.getElementById('filter-genre').value;
+        const container = document.getElementById('item-list');
+        container.innerHTML = '';
+
+        const filteredItems = filterGenre === 'all' 
+            ? items 
+            : items.filter(item => item.genre === filterGenre);
+
+        if (filteredItems.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color: var(--text-muted); margin-top: 40px;">登録されているアイテムがありません。<br>右下の＋ボタンから追加してください。</p>';
+            return;
+        }
+
+        filteredItems.forEach(item => {
+            const defs = sizeDefs[item.genre];
+            const sizeTags = defs.map(def => {
+                const val = item.sizes[def.key];
+                return val ? `<span class="size-tag">${def.label}: ${val}cm</span>` : '';
+            }).join('');
+
+            const genreName = item.genre === 'tops' ? 'トップス' : 'パンツ';
+            
+            container.innerHTML += `
+                <div class="item-card">
+                    ${item.image ? `<img src="${item.image}" class="item-image" alt="item">` : `<div class="item-image" style="display:flex;align-items:center;justify-content:center;color:#999;font-size:12px;border:1px solid var(--border-color);">画像なし</div>`}
+                    <div class="item-info">
+                        <div class="item-header">
+                            <h3 class="item-title">[${genreName}] ${item.name}</h3>
+                            <div class="item-actions">
+                                <button class="btn-outline" onclick="window.editItem('${item.id}')">編集</button>
+                                <button class="btn-danger" onclick="window.deleteItem('${item.id}')">削除</button>
+                            </div>
+                        </div>
+                        <div class="size-tags">${sizeTags}</div>
+                        <p style="font-size:13px; color:var(--text-muted); margin:0;">💬 ${item.comment || 'コメントなし'}</p>
+                    </div>
+                </div>
+            `;
+        });
+    };
+
+    // ----- 一括比較機能 ----- //
+
+    window.updateCompareForm = function() {
+        const genre = document.getElementById('compare-genre').value;
+        const sizeInputsArea = document.getElementById('compare-size-inputs');
+        sizeInputsArea.innerHTML = '';
+        document.getElementById('compare-result-area').innerHTML = '';
+
+        sizeDefs[genre].forEach(def => {
+            const div = document.createElement('div');
+            div.innerHTML = `
+                <label>${def.label}</label>
+                <input type="number" step="0.1" id="compare-size-${def.key}" placeholder="0.0">
+            `;
+            sizeInputsArea.appendChild(div);
+        });
+    };
+
+    window.executeCompare = function() {
+        const genre = document.getElementById('compare-genre').value;
+        const targetName = document.getElementById('compare-target-name').value || '検討中商品';
+        const targetSizes = {};
+        let hasInput = false;
+
+        sizeDefs[genre].forEach(def => {
+            const val = document.getElementById(`compare-size-${def.key}`).value;
+            if (val) {
+                targetSizes[def.key] = parseFloat(val);
+                hasInput = true;
+            }
+        });
+
+        if (!hasInput) {
+            showToast('比較する寸法を1つ以上入力してください。');
+            return;
+        }
+
+        const baseItems = items.filter(i => i.genre === genre);
+        const resultArea = document.getElementById('compare-result-area');
+        resultArea.innerHTML = '';
+
+        if (baseItems.length === 0) {
+            resultArea.innerHTML = '<p>比較対象となる所持品が登録されていません。</p>';
+            return;
+        }
+
+        resultArea.innerHTML = `<h3 style="margin-top:20px; margin-bottom:10px;">📊 比較結果</h3>`;
+
+        baseItems.forEach(baseItem => {
+            let tableRows = '';
+            let analysisText = '';
+            let hasValidComparison = false;
+
+            sizeDefs[genre].forEach(def => {
+                const baseVal = baseItem.sizes[def.key];
+                const targetVal = targetSizes[def.key];
+                
+                if (baseVal && targetVal) {
+                    hasValidComparison = true;
+                    const diff = (targetVal - baseVal).toFixed(1);
+                    let diffHtml = '';
+                    let analysisPiece = '';
+                    
+                    if (diff > 0) {
+                        diffHtml = `<span class="diff-plus">+${diff}</span>`;
+                        analysisPiece = `所持品より <b>${diff}cm 大きい</b>ため、余裕が出ます。`;
+                    } else if (diff < 0) {
+                        diffHtml = `<span class="diff-minus">${diff}</span>`;
+                        analysisPiece = `所持品より <b>${Math.abs(diff)}cm 小さい</b>ため、タイトになります。`;
+                    } else {
+                        diffHtml = `<span class="diff-zero">±0</span>`;
+                        analysisPiece = `所持品と <b>全く同じ</b>サイズ感です。`;
+                    }
+
+                    tableRows += `
+                        <tr>
+                            <td>${def.label}</td>
+                            <td>${baseVal}</td>
+                            <td>${targetVal}</td>
+                            <td>${diffHtml}</td>
+                        </tr>
+                    `;
+                    analysisText += `<li><b>${def.label}:</b> ${analysisPiece}</li>`;
+                }
+            });
+
+            if (hasValidComparison) {
+                resultArea.innerHTML += `
+                    <div class="compare-card">
+                        <h4 style="margin-top:0;">📝 VS ${baseItem.name}</h4>
+                        <table class="compare-table">
+                            <tr>
+                                <th>箇所</th>
+                                <th>所持品</th>
+                                <th>${targetName}</th>
+                                <th>差分</th>
+                            </tr>
+                            ${tableRows}
+                        </table>
+                        <div class="compare-result">
+                            <ul style="margin: 0; padding-left: 20px;">
+                                ${analysisText}
+                            </ul>
+                            <p style="margin-top: 10px; font-size: 13px; color: var(--text-muted);">
+                                ※ 基準の着用感:「${baseItem.comment || '特になし'}」
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+    };
+
+    // 初期化時のUI反映
+    window.updateAddFormSizeInputs();
+    window.updateCompareForm();
+
+</script>
+
+</body>
+</html>
