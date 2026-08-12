@@ -4,58 +4,70 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>衣類サイズ管理＆比較アプリ</title>
-    <!-- Tesseract.js CDN (画像からのテキスト抽出用) -->
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     
     <style>
         :root {
-            /* ライトモード (デフォルト) */
-            --primary-color: #4A90E2; /* 所持品リスト時の色(青) */
-            --bg-color: #F5F7FA;
+            /* ライトモード - より洗練されたモダンなカラーパレット */
+            --primary-color: #007AFF; /* iOSライクな鮮やかなブルー */
+            --bg-color: #F2F2F7; /* 奥行きを出すための少し濃い背景色 */
             --card-bg: #FFFFFF;
-            --text-main: #333333;
-            --text-muted: #777777;
-            --border-color: #E1E4E8;
-            --nav-bg: #FFFFFF;
-            --danger-color: #e74c3c;
-            --success-bg: #eef7e8;
-            --success-border: #5cb85c;
-            --filter-bg: #FFFFFF;
+            --text-main: #1C1C1E;
+            --text-muted: #8E8E93;
+            --border-color: rgba(0, 0, 0, 0.08); /* 線を極限まで薄く */
+            --nav-bg: rgba(255, 255, 255, 0.9); /* 少し透け感を持たせる */
+            --danger-color: #FF3B30;
+            --success-bg: #E4F8EB;
+            --success-border: #34C759;
+            --filter-bg: rgba(255, 255, 255, 0.9);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.06);
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-pill: 999px;
         }
 
         @media (prefers-color-scheme: dark) {
             :root {
-                /* ダークモード */
-                --primary-color: #5FA8FF;
-                --bg-color: #121212;
-                --card-bg: #1E1E1E;
-                --text-main: #E0E0E0;
-                --text-muted: #A0A0A0;
-                --border-color: #333333;
-                --nav-bg: #1A1A1A;
-                --danger-color: #ff6b6b;
-                --success-bg: #1e2e1e;
-                --success-border: #4caf50;
-                --filter-bg: #1E1E1E;
+                /* ダークモード - 深みのある黒と高コントラスト */
+                --primary-color: #0A84FF;
+                --bg-color: #000000;
+                --card-bg: #1C1C1E;
+                --text-main: #FFFFFF;
+                --text-muted: #EBEBF599;
+                --border-color: rgba(255, 255, 255, 0.1);
+                --nav-bg: rgba(28, 28, 30, 0.9);
+                --danger-color: #FF453A;
+                --success-bg: #193621;
+                --success-border: #30D158;
+                --filter-bg: rgba(28, 28, 30, 0.9);
+                --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
+                --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.3);
             }
         }
 
         /* 検討品リストを開いている時のテーマカラー(緑) */
         body.wishlist-mode {
-            --primary-color: #27ae60;
+            --primary-color: #34C759;
+        }
+        @media (prefers-color-scheme: dark) {
+            body.wishlist-mode {
+                --primary-color: #30D158;
+            }
         }
 
         body {
-            font-family: 'TBUD明朝 M', 'TBUD Mincho M', serif;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, "Hiragino Sans", sans-serif;
             background-color: var(--bg-color);
             color: var(--text-main);
             margin: 0;
             padding: 0;
-            padding-top: 110px; /* 固定ヘッダー+フィルターバーの余白 */
-            padding-bottom: 90px; /* ボトムナビゲーションの余白を大きく調整 */
-            transition: background-color 0.3s, color 0.3s;
+            padding-top: 120px; 
+            padding-bottom: 120px;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            -webkit-font-smoothing: antialiased;
         }
 
+        /* 画面上部の固定エリア (グラスモーフィズム風) */
         .top-fixed-area {
             position: fixed;
             top: 0;
@@ -63,264 +75,346 @@
             width: 100%;
             z-index: 90;
             background-color: var(--filter-bg);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 1px 0 var(--border-color);
         }
 
         header {
-            background-color: var(--filter-bg);
-            color: var(--text-main);
-            padding: 10px;
-            text-align: center;
+            padding: 16px 20px 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
             position: relative;
-            border-bottom: 1px solid var(--border-color);
         }
         
         .header-title {
             margin: 0;
-            font-size: 18px;
-            font-weight: bold;
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: -0.4px;
         }
 
         .sync-status {
             position: absolute;
-            right: 15px;
-            top: 50%;
-            transform: translateY(-50%);
+            right: 20px;
             font-size: 11px;
-            background: var(--bg-color);
-            color: var(--text-main);
-            padding: 4px 8px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
+            font-weight: 500;
+            background: var(--card-bg);
+            color: var(--text-muted);
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            box-shadow: var(--shadow-sm);
         }
 
+        /* フィルターボタン群 (ピル型) */
         .filter-group {
             display: flex;
             justify-content: center;
             gap: 10px;
-            padding: 10px;
+            padding: 12px 20px 16px;
         }
 
         .filter-btn {
-            background-color: var(--bg-color);
+            background-color: rgba(142, 142, 147, 0.12); /* 薄いグレーの背景 */
             color: var(--text-muted);
-            border: 1px solid var(--border-color);
-            padding: 8px 16px;
-            border-radius: 6px; /* 角丸を小さく */
+            border: none;
+            padding: 8px 18px;
+            border-radius: var(--radius-pill);
             font-size: 14px;
+            font-weight: 500;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
             font-family: inherit;
+        }
+
+        .filter-btn:active {
+            transform: scale(0.95);
         }
 
         .filter-btn.active {
             background-color: var(--primary-color);
-            color: white;
-            border-color: var(--primary-color);
-            font-weight: bold;
+            color: #FFFFFF;
+            font-weight: 600;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15); /* アクティブ時だけ影 */
         }
 
         .container {
-            max-width: 800px;
+            max-width: 600px; /* モバイルメインなので少し幅を絞る */
             margin: 0 auto;
-            padding: 15px;
+            padding: 0 20px;
         }
 
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+        /* フォーム要素 */
+        .form-group { margin-bottom: 20px; }
+        label { 
+            display: block; 
+            margin-bottom: 8px; 
+            font-weight: 600; 
+            font-size: 14px; 
+            color: var(--text-main);
+        }
         
         input[type="text"], input[type="number"], select, textarea {
             width: 100%;
-            padding: 10px;
+            padding: 12px 16px;
             border: 1px solid var(--border-color);
-            border-radius: 6px;
+            border-radius: var(--radius-md);
             box-sizing: border-box;
             background-color: var(--card-bg);
             color: var(--text-main);
             font-family: inherit;
+            font-size: 16px; /* モバイルでのズーム防止 */
+            transition: border-color 0.2s, box-shadow 0.2s;
+            appearance: none; /* デフォルトのスタイルをリセット */
         }
 
-        .grid-inputs { display: flex; flex-direction: column; gap: 10px; }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.2);
+        }
 
+        .grid-inputs { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px; 
+        }
+
+        /* --- 寸法入力欄を左寄せにするための新しいスタイル --- */
+        .size-input-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start; /* 左寄せ */
+            gap: 16px; /* ラベルと入力欄の間隔 */
+            margin-bottom: 8px;
+            padding: 10px;
+            background: var(--bg-color);
+            border-radius: 8px;
+        }
+
+        .size-input-row label {
+            margin-bottom: 0; /* 縦並び用のマージンを解除 */
+            width: 80px; /* ラベルの幅を固定して縦を揃える */
+            flex-shrink: 0;
+        }
+
+        .size-input-row input[type="number"] {
+            width: 120px; /* 入力欄の幅を少しコンパクトに */
+        }
+        /* --------------------------------------------------- */
+
+        /* ボタンデザインのモダン化 */
         button.btn {
             background-color: var(--primary-color);
-            color: white;
+            color: #FFFFFF;
             border: none;
-            padding: 12px 15px;
-            border-radius: 6px;
+            padding: 16px;
+            border-radius: var(--radius-md);
             cursor: pointer;
             font-size: 16px;
+            font-weight: 600;
             width: 100%;
             font-family: inherit;
-            transition: background-color 0.3s;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        button.btn:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
         }
 
         button.btn-danger {
-            background-color: var(--danger-color);
-            color: white;
+            background-color: rgba(255, 59, 48, 0.1);
+            color: var(--danger-color);
             border: none;
             padding: 6px 12px;
-            font-size: 12px;
-            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: var(--radius-pill);
             cursor: pointer;
+            transition: background-color 0.2s;
         }
 
         button.btn-outline {
             background-color: transparent;
-            color: var(--text-main);
-            border: 1px solid var(--border-color);
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
             padding: 6px 12px;
-            font-size: 12px;
-            border-radius: 4px;
-            margin-right: 5px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: var(--radius-pill);
+            margin-right: 8px;
             cursor: pointer;
+            transition: all 0.2s;
         }
 
         /* 着用感ボタン */
         .fit-buttons {
             display: flex;
-            gap: 5px;
-            margin-top: 5px;
+            gap: 8px;
+            margin-top: 8px;
         }
         .fit-btn {
             flex: 1;
-            padding: 6px 0;
-            background: var(--bg-color);
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            font-size: 12px;
+            padding: 8px 0;
+            background: rgba(142, 142, 147, 0.08);
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
             color: var(--text-muted);
             cursor: pointer;
+            transition: all 0.2s;
         }
         .fit-btn.active {
             background: var(--primary-color);
-            color: white;
-            border-color: var(--primary-color);
-            font-weight: bold;
+            color: #FFFFFF;
+            font-weight: 600;
+            box-shadow: var(--shadow-sm);
         }
 
-        /* アイテムリスト表示 */
+        /* アイテムリスト表示 (カードを浮かせる) */
         .item-card {
             background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 15px;
-            margin-bottom: 15px;
+            border: none;
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            margin-bottom: 20px;
             display: flex;
-            gap: 15px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            gap: 16px;
+            box-shadow: var(--shadow-md);
             position: relative;
+            transition: transform 0.2s ease;
         }
         
-        /* 検討品のバッジ */
         .wishlist-badge {
             position: absolute;
             top: -10px;
             left: -10px;
-            background-color: #27ae60;
+            background-color: #34C759;
             color: white;
             font-size: 11px;
-            padding: 4px 8px;
-            border-radius: 12px;
-            font-weight: bold;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            padding: 4px 10px;
+            border-radius: var(--radius-pill);
+            font-weight: 700;
+            box-shadow: 0 4px 8px rgba(52, 199, 89, 0.3);
+            letter-spacing: 0.5px;
         }
 
         .item-image {
-            width: 90px;
-            height: 90px;
+            width: 100px;
+            height: 100px;
             object-fit: cover;
-            border-radius: 6px;
+            border-radius: var(--radius-md);
             background-color: var(--bg-color);
         }
 
         .item-info { flex: 1; }
-        .item-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
-        .item-title { margin: 0; font-size: 16px; font-weight: bold; }
-        .item-actions { display: flex; gap: 5px; }
+        .item-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .item-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.4; }
+        .item-actions { display: flex; gap: 4px; }
         
-        .size-tags { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+        .size-tags { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
         .size-tag {
             font-size: 13px;
             color: var(--text-main);
+            display: flex;
+            align-items: center;
         }
-        .size-tag-val { font-weight: bold; }
+        .size-tag-val { font-weight: 700; font-size: 14px; margin-left: 4px;}
         .size-tag-fit {
             font-size: 11px;
-            background: var(--bg-color);
-            padding: 2px 6px;
-            border-radius: 10px;
-            margin-left: 6px;
-            border: 1px solid var(--border-color);
+            font-weight: 600;
+            background: rgba(142, 142, 147, 0.1);
+            color: var(--text-muted);
+            padding: 2px 8px;
+            border-radius: var(--radius-pill);
+            margin-left: 8px;
         }
 
-        /* FAB (拡張ボタン) */
+        /* FAB (拡張ボタン) - よりリッチなグラデーションと影 */
         .fab {
             position: fixed;
-            bottom: 95px; /* ボトムナビゲーションが高くなった分、配置を上へ移動 */
+            bottom: 125px;
             right: 20px;
-            height: 50px;
-            border-radius: 25px;
-            background-color: var(--primary-color);
+            height: 56px;
+            border-radius: 28px;
+            background: linear-gradient(135deg, var(--primary-color), #0056b3);
             color: white;
             border: none;
             font-size: 15px;
-            font-weight: bold;
-            padding: 0 20px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            font-weight: 600;
+            padding: 0 24px;
+            box-shadow: 0 8px 20px rgba(0, 122, 255, 0.3);
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
             z-index: 100;
-            transition: background-color 0.3s;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
             font-family: inherit;
         }
 
-        /* ボトムナビゲーション */
+        body.wishlist-mode .fab {
+            background: linear-gradient(135deg, #34C759, #248A3D);
+            box-shadow: 0 8px 20px rgba(52, 199, 89, 0.3);
+        }
+
+        .fab:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        /* ボトムナビゲーション (透過とブラー) */
         .bottom-nav {
             position: fixed;
             bottom: 0;
             left: 0;
             width: 100%;
             background-color: var(--nav-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             border-top: 1px solid var(--border-color);
             display: flex;
             justify-content: space-around;
             z-index: 90;
-            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            padding-bottom: env(safe-area-inset-bottom); /* iPhoneのホームバー対応 */
         }
 
         .nav-item {
             background: none;
             border: none;
             color: var(--text-muted);
-            font-size: 13px;
+            font-size: 12px;
+            font-weight: 500;
             font-family: inherit;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            padding: 20px 0; /* 余白を増やして高さを大きく */
+            padding: 24px 0;
             flex: 1;
             position: relative;
+            transition: color 0.2s;
         }
 
         .nav-item.active {
             color: var(--primary-color);
-            font-weight: bold;
+            font-weight: 700;
         }
 
-        /* 選択中タブの上辺のライン */
         .nav-item::before {
             content: '';
             position: absolute;
-            top: 0;
+            top: -1px;
             left: 0;
             width: 100%;
             height: 3px;
+            border-radius: 0 0 3px 3px;
             background-color: transparent;
             transition: background-color 0.3s;
         }
@@ -328,8 +422,7 @@
             background-color: var(--primary-color);
         }
 
-        .nav-icon { font-size: 20px; margin-bottom: 4px; }
-
+        /* モーダル (ポップアップの下からせり上がるアニメーション) */
         .modal-overlay {
             display: none;
             position: fixed;
@@ -337,80 +430,115 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0,0,0,0.6);
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px);
             z-index: 200;
             justify-content: center;
-            align-items: center;
+            align-items: flex-end; /* 下配置に変更 */
+            animation: fadeIn 0.3s;
         }
 
         .modal-content {
             background: var(--card-bg);
-            width: 90%;
-            max-width: 500px;
-            max-height: 85vh;
-            border-radius: 12px;
-            padding: 20px;
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            border-radius: 20px 20px 0 0; /* 上部のみ角丸 */
+            padding: 24px 20px;
             overflow-y: auto;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.1);
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
         .modal-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 10px;
+            margin-bottom: 24px;
+        }
+        
+        .modal-header h3 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
         }
 
         .modal-close {
-            background: none;
+            background: rgba(142, 142, 147, 0.1);
             border: none;
-            font-size: 24px;
+            width: 32px;
+            height: 32px;
+            border-radius: 16px;
+            font-size: 18px;
             color: var(--text-muted);
             cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
+        /* トースト通知 */
         .toast {
             visibility: hidden;
             min-width: 200px;
-            background-color: #333;
+            background-color: #323232;
             color: #fff;
             text-align: center;
-            border-radius: 8px;
-            padding: 12px 20px;
+            border-radius: var(--radius-pill);
+            padding: 14px 24px;
             position: fixed;
             z-index: 300;
-            left: 20px;
-            bottom: 95px; /* ボトムナビゲーションに被らないように調整 */
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 100px; 
             font-size: 14px;
+            font-weight: 500;
             opacity: 0;
-            transition: opacity 0.3s, visibility 0.3s, bottom 0.3s;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: opacity 0.3s, visibility 0.3s, bottom 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
         }
 
         .toast.show {
             visibility: visible;
             opacity: 1;
-            bottom: 110px; /* 表示時の位置も上へ調整 */
+            bottom: 140px;
         }
 
         .tab-content { display: none; }
-        .tab-content.active { display: block; }
+        .tab-content.active { display: block; animation: fadeTab 0.3s ease; }
+        @keyframes fadeTab { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        table.compare-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-        table.compare-table th, table.compare-table td { border: 1px solid var(--border-color); padding: 8px; text-align: center; }
-        table.compare-table th { background-color: rgba(0,0,0,0.05); }
-        .diff-plus { color: #e74c3c; font-weight: bold; }
-        .diff-minus { color: var(--success-border); font-weight: bold; }
-        .diff-zero { color: var(--text-muted); }
+        /* 比較テーブル */
+        table.compare-table { 
+            width: 100%; 
+            border-collapse: separate; 
+            border-spacing: 0; 
+            margin-top: 12px; 
+            font-size: 14px; 
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+        table.compare-table th, table.compare-table td { 
+            padding: 12px; 
+            text-align: center; 
+            border-bottom: 1px solid var(--border-color);
+        }
+        table.compare-table tr:last-child td { border-bottom: none; }
+        table.compare-table th { background-color: rgba(142, 142, 147, 0.05); font-weight: 600; }
+        .diff-plus { color: var(--danger-color); font-weight: 700; }
+        .diff-minus { color: var(--success-border); font-weight: 700; }
+        .diff-zero { color: var(--text-muted); font-weight: 500; }
     </style>
 </head>
 <body>
 
 <div class="top-fixed-area">
     <header>
-        <h2 class="header-title">衣服サイズ管理</h2>
         <div id="sync-indicator" class="sync-status">接続中...</div>
     </header>
     <!-- ジャンルフィルター -->
@@ -454,15 +582,6 @@
         <form id="add-form" onsubmit="window.saveItem(event)">
             <input type="hidden" id="edit-id" value="">
             <input type="hidden" id="add-type" value="owned">
-
-            <!-- 画像から自動入力 (OCR機能) -->
-            <div class="form-group" style="background: var(--card-bg); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color);">
-                <label style="color: var(--text-main);">画像から自動入力 (ベータ)</label>
-                <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 10px 0;">寸法表や商品名のスクショをアップロードすると、自動で数値を抽出します。</p>
-                <input type="file" id="ocr-image" accept="image/*" style="margin-bottom: 8px;" onchange="window.toggleOcrButton()">
-                <button type="button" id="ocr-scan-btn" class="btn" style="display: none; background-color: #f39c12; font-size: 14px; padding: 8px;" onclick="window.processOCR()">スキャンして自動入力</button>
-                <div id="ocr-status" style="font-size: 12px; margin-top: 5px; color: var(--text-muted); font-weight: bold;"></div>
-            </div>
 
             <div class="form-group">
                 <label>アイテム名</label>
@@ -645,14 +764,11 @@
 
             const div = document.createElement('div');
             div.style.marginBottom = '10px';
-            div.style.padding = '10px';
-            div.style.background = 'var(--bg-color)';
-            div.style.borderRadius = '6px';
             
             div.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-                    <label style="margin:0;">${def.label}</label>
-                    <input type="number" step="0.1" id="add-size-${def.key}" placeholder="0.0" value="${val}" style="width:100px; padding:6px;">
+                <div class="size-input-row">
+                    <label>${def.label}</label>
+                    <input type="number" step="0.1" id="add-size-${def.key}" placeholder="0.0" value="${val}">
                 </div>
                 <div class="fit-buttons">
                     <button type="button" class="fit-btn ${fit === 'ルーズ' ? 'active' : ''}" onclick="window.selectFit(this, '${def.key}', 'ルーズ')">ルーズ</button>
@@ -690,11 +806,6 @@
         document.getElementById('current-image-preview').style.display = 'none';
         document.getElementById('add-genre').disabled = false;
         
-        // OCRフォームのリセット
-        document.getElementById('ocr-image').value = '';
-        document.getElementById('ocr-scan-btn').style.display = 'none';
-        document.getElementById('ocr-status').innerText = '';
-        
         window.updateAddFormSizeInputs();
         document.getElementById('add-modal').style.display = 'flex';
     };
@@ -710,11 +821,6 @@
         document.getElementById('add-genre').value = item.genre;
         document.getElementById('add-genre').disabled = true;
         document.getElementById('add-comment').value = item.comment || '';
-
-        // OCRフォームのリセット
-        document.getElementById('ocr-image').value = '';
-        document.getElementById('ocr-scan-btn').style.display = 'none';
-        document.getElementById('ocr-status').innerText = '';
 
         // サイズと着用感の復元
         window.updateAddFormSizeInputs(item.sizes);
@@ -736,16 +842,6 @@
     window.closeModalOutside = function(event, modalId) {
         if (event.target.id === modalId) {
             window.closeModal(modalId);
-        }
-    };
-
-    window.toggleOcrButton = function() {
-        const fileInput = document.getElementById('ocr-image');
-        const btn = document.getElementById('ocr-scan-btn');
-        if (fileInput.files && fileInput.files.length > 0) {
-            btn.style.display = 'block';
-        } else {
-            btn.style.display = 'none';
         }
     };
 
@@ -968,125 +1064,6 @@
         if (!html) html = '<p>共通する寸法データがないため比較できません。</p>';
         modalBody.innerHTML = html;
         document.getElementById('compare-modal').style.display = 'flex';
-    };
-
-    window.processOCR = async function() {
-        const fileInput = document.getElementById('ocr-image');
-        const statusDiv = document.getElementById('ocr-status');
-        
-        if (!fileInput.files || fileInput.files.length === 0) {
-            showToast("画像を選択してください");
-            return;
-        }
-
-        const file = fileInput.files[0];
-        statusDiv.style.color = 'var(--primary-color)';
-        statusDiv.innerText = "画像を解析中... (初回は数秒〜数十秒かかります)";
-        
-        try {
-            // Tesseractワーカーの作成
-            const worker = await Tesseract.createWorker("jpn", 1, {
-                logger: m => {
-                    if (m.status === 'recognizing text') {
-                        statusDiv.innerText = `解析中... ${Math.round(m.progress * 100)}%`;
-                    }
-                }
-            });
-            
-            const { data: { text } } = await worker.recognize(file);
-            await worker.terminate();
-            
-            statusDiv.innerText = "解析完了！情報を抽出しています...";
-            window.parseOCRText(text);
-            
-            setTimeout(() => {
-                statusDiv.innerText = "";
-            }, 3000);
-
-        } catch (error) {
-            console.error("OCR Error:", error);
-            statusDiv.style.color = 'var(--danger-color)';
-            statusDiv.innerText = "解析エラーが発生しました";
-            showToast("画像の解析に失敗しました");
-        }
-    };
-
-    window.parseOCRText = function(text) {
-        console.log("OCR Result Text:\n", text);
-        const normalizedText = text.replace(/[\s　]+/g, ' '); // 改行・スペースを正規化
-        const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-
-        // 1. ジャンルの推測
-        let predictedGenre = 'tops';
-        const pantsKeywords = ['パンツ', 'デニム', 'ジーンズ', 'スラックス', 'ショーツ', '股上', '股下'];
-        const outerKeywords = ['アウター', 'ジャケット', 'コート', 'ブルゾン', 'ダウン'];
-        
-        if (pantsKeywords.some(kw => text.includes(kw))) predictedGenre = 'pants';
-        else if (outerKeywords.some(kw => text.includes(kw))) predictedGenre = 'outer';
-        
-        const genreSelect = document.getElementById('add-genre');
-        if (genreSelect.value !== predictedGenre) {
-            genreSelect.value = predictedGenre;
-            window.updateAddFormSizeInputs();
-        }
-
-        // 2. アイテム名の推測 (最初の数行から寸法っぽくない行を抽出)
-        let foundName = false;
-        for (const line of lines) {
-            if (line.match(/\d/g)?.length > 3) continue; // 数字が多い行はスキップ
-            if (['身幅', '着丈', '肩幅', '袖丈', 'ウエスト', '股下', 'サイズ'].some(kw => line.includes(kw))) continue;
-            if (line.length > 2 && !foundName) {
-                document.getElementById('add-name').value = line.substring(0, 30);
-                foundName = true;
-                break;
-            }
-        }
-
-        // 3. 寸法の推測と抽出 (正規表現)
-        const sizeKeywords = {
-            width: ['身幅', 'バスト', '胸囲'],
-            shoulder: ['肩幅'],
-            length: ['着丈', '総丈', '身丈'],
-            sleeve: ['袖丈', '裄丈'],
-            waist: ['ウエスト', '胴囲'],
-            hip: ['ヒップ'],
-            rise: ['股上'],
-            inseam: ['股下'],
-            thigh: ['もも周り', 'ワタリ', 'わたり'],
-            hem: ['すそ周り', '裾幅', '裾周り']
-        };
-
-        const currentDefs = sizeDefs[predictedGenre];
-        let extractedCount = 0;
-
-        currentDefs.forEach(def => {
-            const keywords = sizeKeywords[def.key];
-            if (!keywords) return;
-
-            // "着丈 65", "身幅: 50.5" などのパターンを抽出
-            for (const kw of keywords) {
-                // キーワードの直後に、数文字の記号や文字を挟んで数字が来るパターン
-                const regex = new RegExp(`${kw}[^0-9]{0,5}(\\d{2,3}(?:\\.\\d)?)`);
-                const match = normalizedText.match(regex);
-                if (match && match[1]) {
-                    const input = document.getElementById(`add-size-${def.key}`);
-                    if (input) {
-                        input.value = parseFloat(match[1]);
-                        extractedCount++;
-                        // 視覚的にハイライトする
-                        input.style.backgroundColor = 'var(--success-bg)';
-                        input.style.borderColor = 'var(--success-border)';
-                        setTimeout(() => {
-                            input.style.backgroundColor = 'var(--card-bg)';
-                            input.style.borderColor = 'var(--border-color)';
-                        }, 3000);
-                        break; // この項目の検索完了
-                    }
-                }
-            }
-        });
-
-        showToast(`画像を解析し、寸法を ${extractedCount} 件抽出しました`);
     };
 
 </script>
